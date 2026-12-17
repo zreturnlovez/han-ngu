@@ -192,6 +192,7 @@ main{max-width:640px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inse
 .crow textarea:focus{border-color:var(--red)}
 .send{width:50px;height:50px;border-radius:15px;background:var(--red);color:#fff;display:grid;place-items:center;flex:none}
 .send.mic{background:var(--redt);color:var(--red)}
+.send.mic.wait{animation:bl 1s infinite}
 .kbtip{background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.45;margin-bottom:8px}
 .ctools{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
 .ctools .chip{min-height:34px;font-size:13.5px;flex:none}
@@ -691,9 +692,9 @@ function openTransfer(){const {chat,...r}=S;let code='';try{code='HN1:'+btoa(une
  $('#ximp',el).onclick=async()=>{const c=$('#xin',el).value.trim();let r2=null;try{if(!c.startsWith('HN1:'))throw 0;r2=JSON.parse(decodeURIComponent(escape(atob(c.slice(4)))));if(!r2||!r2.v)throw 0}catch(e){toast('Mã không đúng — hãy dán lại đầy đủ');return}
   if(!await ask(`Khôi phục ${Object.keys(r2.srs||{}).length} từ đã học và ${(r2.fav||[]).length} từ trong sổ tay? Tiến độ hiện tại trên app này sẽ được thay thế.`,'Khôi phục'))return;
   const d=defS();S=Object.assign(d,r2,{set:Object.assign(d.set,r2.set||{}),chat:S.chat});byLv={};save();while(stack.length){stack.pop().el.remove()}document.body.classList.remove('locked');R[cur]();toast('Đã khôi phục tiến độ')}}
-const micBtn=(f,t)=>`<button class="send mic" data-act="${DIC?'mic':'kbmic'}" data-for="${f}" data-tip="${t}" aria-label="Nói bằng micro">${ic('mic',24)}</button>`;
-const kbTip=()=>isIOS?'Bàn phím đã mở: bấm nút quả địa cầu để chuyển sang bàn phím tiếng Trung (简体拼音), rồi bấm biểu tượng micro ở góc dưới bàn phím và nói. Chữ sẽ hiện vào ô.':'Bàn phím đã mở: chọn bàn phím tiếng Trung, rồi bấm biểu tượng micro trên bàn phím và nói. Chữ sẽ hiện vào ô.';
-let instEv=null,kbT=0;
+const micBtn=(f,t)=>`<button class="send mic" data-act="mic" data-for="${f}" data-tip="${t}" aria-label="Nói bằng micro">${ic('mic',24)}</button>`;
+const kbTip=()=>isIOS?'Nói bằng micro của bàn phím: chạm vào ô nhập nếu bàn phím chưa mở, bấm nút quả địa cầu để chuyển sang bàn phím tiếng Trung (简体拼音), rồi bấm biểu tượng micro ở góc dưới bàn phím và nói. Chữ sẽ hiện vào ô.':'Nói bằng micro của bàn phím: chạm vào ô nhập, chọn bàn phím tiếng Trung, rồi bấm biểu tượng micro trên bàn phím và nói. Chữ sẽ hiện vào ô.';
+let instEv=null,kbT=0,micT=0,curTip=null;
 const installed=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function installCard(){if(!SA||installed()||S.set.noInst)return'';return`<div class="card" style="margin-top:18px;display:flex;gap:14px;align-items:center"><img src="icon-192.png" alt="" width="56" height="56" style="border-radius:14px;flex:none"><div style="flex:1"><b>Cài Hán Ngữ ra màn hình chính</b><div class="mut" style="font-size:14px;margin:2px 0 8px">${instEv?'Mở nhanh như app thật, dùng được cả khi mất mạng.':isIOS?'Trong Safari: bấm nút Chia sẻ rồi chọn “Thêm vào MH chính”.':'Mở menu trình duyệt (⋮) rồi chọn “Thêm vào màn hình chính”.'}</div><div style="display:flex;gap:8px">${instEv?'<button class="chip on" data-act="install">Cài đặt</button>':''}<button class="chip" data-act="noinst">Ẩn</button></div></div></div>`}
@@ -701,7 +702,7 @@ function makeSR(){const C=window.SpeechRecognition||window.webkitSpeechRecogniti
  return{onPartial(f){P=f},onFinal(f){F=f},onState(f){St=f},start(){return new Promise((res,rej)=>{try{r=new C();r.lang='zh-CN';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
   r.onresult=e=>{let fin='',part='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t;else part+=t}if(fin)F({text:fin});else P({text:part})};
   r.onerror=e=>{St({state:'idle',reason:e.error});if(e.error==='not-allowed'||e.error==='service-not-allowed')rej({code:'not_granted'})};r.onend=()=>St({state:'idle',reason:'stopped'});r.onstart=()=>{St({state:'listening'});res()};r.start()}catch(e){rej(e)}})},stop(){try{r&&r.stop()}catch(e){}return Promise.resolve()}}}
-function setupDic(d){DIC=d;try{d.onPartial(({text})=>{if(micFor)micFor.value=micBase+text});d.onFinal(({text})=>{if(micFor){micBase+=text;micFor.value=micBase;micFor.dispatchEvent(new Event('input'))}});d.onState(({state,reason})=>{micOn=state==='listening';$$('[data-act=mic]').forEach(b=>{b.innerHTML=ic(micOn?'stop':'mic',22);b.style.background=micOn?'var(--red)':'';b.style.color=micOn?'#fff':''});if(SA&&reason&&!['stopped','no-speech','aborted','viewer_stopped'].includes(reason))toast('Micro chưa dùng được trên trình duyệt này — hãy dùng micro của bàn phím')})}catch(e){}if(!stack.length&&R[cur])R[cur]()}
+function setupDic(d){DIC=d;try{d.onPartial(({text})=>{if(micFor)micFor.value=micBase+text});d.onFinal(({text})=>{if(micFor){micBase+=text;micFor.value=micBase;micFor.dispatchEvent(new Event('input'))}});d.onState(({state,reason})=>{micOn=state==='listening';if(micOn){clearTimeout(micT);if(curTip)curTip.hidden=true}$$('[data-act=mic]').forEach(b=>{b.classList.remove('wait');b.innerHTML=ic(micOn?'stop':'mic',22);b.style.background=micOn?'var(--red)':'';b.style.color=micOn?'#fff':''});if(state==='idle'&&reason&&!['stopped','completed','no-speech','aborted','viewer_stopped','hidden'].includes(reason)&&curTip){curTip.hidden=false;clearTimeout(kbT);kbT=setTimeout(()=>{curTip.hidden=true},12000)}})}catch(e){}if(!stack.length&&R[cur])R[cur]()}
 
 /* ================= ACTIONS ================= */
 let micFor=null,micBase='',micOn=false;
@@ -712,11 +713,16 @@ const A={close:()=>closeTop(),word:a=>openWord(a.dataset.w,a.dataset.d!=null?+a.
  writeword:a=>{const w=look(a.dataset.w);if(w)run('Tập viết',[{type:'write',w}])},
  try:a=>{const q=$('#q');q.value=a.dataset.q;$('#qclr').hidden=false;loadDict();doSearch(q.value)},
  scn:a=>{S.scn=a.dataset.k;save();rChat()},chatgo:()=>{aiTurn()},chatsend:chatSend,chatnew:async()=>{if(await ask('Bắt đầu cuộc trò chuyện mới? Đoạn hiện tại sẽ bị xoá.','Bắt đầu mới')){S.chat=[];save();rChat()}},
- kbmic:a=>{const inp=document.getElementById(a.dataset.for);if(inp)inp.focus();const t=document.getElementById(a.dataset.tip);if(t){t.hidden=false;clearTimeout(kbT);kbT=setTimeout(()=>{t.hidden=true},9000)}},
  transfer:openTransfer,install:()=>{if(!instEv)return;instEv.prompt();instEv.userChoice.finally(()=>{instEv=null;R[cur]()})},noinst:()=>{S.set.noInst=true;save();R[cur]()},
  tog:a=>{const k=a.dataset.k;S.set[k]=!S.set[k];save();rChat()},showvi:a=>{const e=$('#vi'+a.dataset.k);if(e)e.hidden=!e.hidden},
  sug:a=>{const ta=$('#cin');if(ta){ta.value=a.dataset.t;draft=ta.value;ta.focus()}speak(a.dataset.t)},
- mic:a=>{if(!DIC)return;if(micOn){DIC.stop().catch(()=>{});return}const inp=document.getElementById(a.dataset.for);if(!inp)return;micFor=inp;micBase=inp.value?inp.value+' ':'';DIC.start().catch(e=>{toast(e&&e.code==='not_granted'?'Bạn chưa cho phép dùng micro — hãy gõ hoặc dùng mic của bàn phím':'Chưa bật được micro')})}};
+ mic:a=>{const inp=document.getElementById(a.dataset.for),tip=document.getElementById(a.dataset.tip);
+  if(micOn&&DIC){try{DIC.stop().catch(()=>{})}catch(e){}return}
+  if(!inp)return;micFor=inp;micBase=inp.value?inp.value+' ':'';inp.focus();curTip=tip;
+  const fall=()=>{a.classList.remove('wait');if(micOn)return;if(tip){tip.hidden=false;clearTimeout(kbT);kbT=setTimeout(()=>{tip.hidden=true},12000)}};
+  if(!DIC){fall();return}
+  a.classList.add('wait');clearTimeout(micT);micT=setTimeout(fall,2500);
+  try{const p=DIC.start();if(!p||!p.then)throw 0;p.then(()=>{},()=>{clearTimeout(micT);fall()})}catch(e){clearTimeout(micT);fall()}}};
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const f=A[a.dataset.act];if(f){e.preventDefault();e.stopPropagation();f(a,e)}});
 
 /* ================= ROUTER & BOOT ================= */

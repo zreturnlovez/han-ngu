@@ -1,5 +1,5 @@
 // Hán Ngữ service worker — đổi V mỗi lần cập nhật app
-const V='hanngu-2026.12.17-2';
+const V='hanngu-2026.12.17-3';
 const CORE=['./','index.html','hsk.json','sentences.json','manifest.webmanifest','icon-192.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

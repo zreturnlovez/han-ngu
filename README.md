@@ -2,7 +2,7 @@
 
 App học tiếng Trung cho người Việt theo lộ trình HSK (2.0: 1–6, 3.0: 1–9): tra từ bằng pinyin, chữ Hán, tiếng Việt, âm Hán Việt; bài tập mỗi ngày; luyện nghe, nói, đọc, viết; tập viết chữ theo nét. Cài được ra màn hình chính điện thoại và dùng khi mất mạng.
 
-Phiên bản: 2026.12.17-2
+Phiên bản: 2026.12.17-3
 
 ## Nguồn dữ liệu và giấy phép
 - Nghĩa tiếng Việt: [CVDICT](https://github.com/ph0ngp/CVDICT) của Phong Phan, giấy phép CC BY-SA 4.0 (dịch từ CC-CEDICT). Các tệp `dict*.json` và `hsk.json` là dữ liệu phái sinh, phát hành theo CC BY-SA 4.0.
